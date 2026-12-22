@@ -2,7 +2,7 @@
 
 Un skill Claude Code qui guide l'utilisateur pas à pas pour créer des prompts optimisés pour **Claude**, **Gemini** ou **GPT**, quelle que soit la tâche.
 
-> **Contenu vérifié en septembre 2026.** Les noms de modèles et paramètres d'API évoluent vite chez les trois fournisseurs. Les fichiers de référence portent chacun une date de vérification — si elle date de plus de quelques mois, revérifie avant de te fier à un nom de modèle précis.
+> **Contenu Claude vérifié en décembre 2026 ; Gemini et GPT, en septembre 2026.** Les noms de modèles et paramètres d'API évoluent vite chez les trois fournisseurs. Les fichiers de référence portent chacun une date de vérification — si elle date de plus de quelques mois, revérifie avant de te fier à un nom de modèle précis.
 
 ---
 
@@ -37,11 +37,11 @@ Le rôle du prompt est désormais de porter le **contexte et l'intention** — a
 
 ---
 
-## Modèles actuels (vérifié septembre 2026)
+## Modèles actuels (Claude : décembre 2026 ; Gemini et GPT : septembre 2026)
 
 | Fournisseur | Modèles |
 |---|---|
-| **Anthropic** | Claude Fable 5.1 (`claude-fable-5-1`), Opus 5 (`claude-opus-5`), Sonnet 5 (`claude-sonnet-5`), Haiku 4.5 (`claude-haiku-4-5`) |
+| **Anthropic** | Claude Fable 5.2 (`claude-fable-5-2`), Opus 5.6 (`claude-opus-5-6`), Sonnet 5.6 (`claude-sonnet-5-6`), Haiku 5.5 (`claude-haiku-5-5`) |
 | **OpenAI** | GPT-6 Astra (`gpt-6-astra`), GPT-5.6 Sol / Terra / Luna (`gpt-5.6-sol` / `-terra` / `-luna`) |
 | **Google** | Gemini 3.8 / 3.7 / 3.6 / 3.5 Flash, 3.5 Flash-Lite, 3.1 Pro (preview) |
 
@@ -119,7 +119,7 @@ Une fois le contexte suffisant, le skill produit le prompt final en appliquant l
 **Pour Claude (Anthropic) :**
 - Balises XML sémantiques : `<role>`, `<context>`, `<instructions>`, `<examples>`, `<output_format>`
 - Exemples few-shot (3 à 5) variés délibérément — Claude calque leur longueur, leur ton et leur structure
-- **Pas de scaffold de raisonnement** : la profondeur passe par `effort`, pas par des balises `<thinking>`. Sur Claude Fable 5.1, demander au modèle de reproduire son raisonnement peut déclencher un refus
+- **Pas de scaffold de raisonnement** : la profondeur passe par `effort`, pas par des balises `<thinking>`. Sur les modèles Claude actuels, demander au modèle de reproduire son raisonnement peut déclencher un refus
 - Documents longs en haut du prompt
 - Ton calme et direct — jamais de `MAJUSCULES ABUSIVES`
 - Pas de prefill ni de bricolage JSON au niveau du prompt : `output_config.format` s'en charge

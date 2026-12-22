@@ -4,7 +4,7 @@ A Claude Code skill that walks you through creating optimized prompts for **Clau
 
 *Documentation en français : [README.fr.md](./README.fr.md)*
 
-> **Content verified September 2026.** Model names and API parameters move fast across all three providers. Each reference file carries its own verification date — if it is more than a couple of months old, re-check before relying on a specific model name.
+> **Claude content verified December 2026; Gemini and GPT, September 2026.** Model names and API parameters move fast across all three providers. Each reference file carries its own verification date — if it is more than a couple of months old, re-check before relying on a specific model name.
 
 ---
 
@@ -39,11 +39,11 @@ The prompt's job is now to carry **context and intent** — audience, product, q
 
 ---
 
-## Current models (verified September 2026)
+## Current models (Claude: December 2026; Gemini and GPT: September 2026)
 
 | Provider | Models |
 |---|---|
-| **Anthropic** | Claude Fable 5.1 (`claude-fable-5-1`), Opus 5 (`claude-opus-5`), Sonnet 5 (`claude-sonnet-5`), Haiku 4.5 (`claude-haiku-4-5`) |
+| **Anthropic** | Claude Fable 5.2 (`claude-fable-5-2`), Opus 5.6 (`claude-opus-5-6`), Sonnet 5.6 (`claude-sonnet-5-6`), Haiku 5.5 (`claude-haiku-5-5`) |
 | **OpenAI** | GPT-6 Astra (`gpt-6-astra`), GPT-5.6 Sol / Terra / Luna (`gpt-5.6-sol` / `-terra` / `-luna`) |
 | **Google** | Gemini 3.8 / 3.7 / 3.6 / 3.5 Flash, 3.5 Flash-Lite, 3.1 Pro (preview) |
 
@@ -120,7 +120,7 @@ Once context is sufficient, the skill produces the final prompt applying the **t
 **For Claude (Anthropic):**
 - Semantic XML tags: `<role>`, `<context>`, `<instructions>`, `<examples>`, `<output_format>`
 - Few-shot examples (3-5), deliberately varied — Claude matches their length, tone, and structure
-- **No reasoning scaffold**: depth comes from `effort`, not `<thinking>` tags. On Claude Fable 5.1, instructing the model to reproduce its reasoning can trigger a refusal
+- **No reasoning scaffold**: depth comes from `effort`, not `<thinking>` tags. On current Claude models, instructing the model to reproduce its reasoning can trigger a refusal
 - Long documents at the top of the prompt
 - Calm, direct tone — no `SHOUTING IN CAPS`
 - No prefill or prompt-level JSON scaffolding: `output_config.format` handles it

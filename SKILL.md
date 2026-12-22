@@ -1,7 +1,7 @@
 ---
 name: prompt-creator
 description: "Create optimized prompts for Claude, Gemini, or GPT, whether for conversations (claude.ai, Google AI Studio, ChatGPT) or API system prompts. Use this skill whenever the user wants to: create a prompt, write a system prompt, improve or rewrite an existing prompt, generate instructions for Claude, Gemini, or GPT/ChatGPT, design a persona or agent prompt, build a prompt template, optimize prompt performance, or any similar request involving prompt engineering. Also triggers on phrases like 'help me write a prompt', 'I need a good prompt for...', 'make me a system prompt', 'prompt for my app', 'how should I prompt Claude/Gemini/GPT to...', 'prompt pour Gemini', 'system prompt pour Claude', 'prompt pour ChatGPT', 'system prompt pour GPT'. Works for any domain: customer support, content creation, data analysis, coding assistance, education, sales, etc."
-version: 4.0.0
+version: 4.1.0
 ---
 
 # Prompt Creator
@@ -26,13 +26,13 @@ All three providers have converged on the same architecture, and it changes what
 
 The prompt's job is now **context and intent** — audience, product, quality bar, constraints, and the reasons behind them. That is what only the author knows, and it is never cruft.
 
-## Model landscape — verified September 2026
+## Model landscape — Anthropic verified December 2026, OpenAI and Google September 2026
 
-Check this before naming a model in a generated prompt. Re-verify against live documentation if the date above is more than a couple of months old; all three vendors ship frequently.
+Check this before naming a model in a generated prompt. Re-verify against live documentation if the date for that provider is more than a couple of months old; all three vendors ship frequently.
 
 | Provider | Current models | Depth control |
 |---|---|---|
-| **Anthropic** | Claude Fable 5.1 (`claude-fable-5-1`), Opus 5 (`claude-opus-5`), Sonnet 5 (`claude-sonnet-5`), Haiku 4.5 (`claude-haiku-4-5`) | `thinking: {type: "adaptive"}` + `output_config.effort` (`low`→`max`) |
+| **Anthropic** | Claude Fable 5.2 (`claude-fable-5-2`), Opus 5.6 (`claude-opus-5-6`), Sonnet 5.6 (`claude-sonnet-5-6`), Haiku 5.5 (`claude-haiku-5-5`) | `output_config.effort` (`low`→`max`); default `medium`, except Fable 5.2: `high` |
 | **OpenAI** | GPT-6 Astra (`gpt-6-astra`), GPT-5.6 Sol / Terra / Luna (`gpt-5.6-sol` / `-terra` / `-luna`) | `reasoning_effort` (`none`→`max`; `none` unsupported on Astra) |
 | **Google** | Gemini 3.8 / 3.7 / 3.6 / 3.5 Flash, 3.5 Flash-Lite, 3.1 Pro (preview) | `thinking_level` (`low` / `medium` / `high`; `minimal` errors) |
 
@@ -138,11 +138,13 @@ Each carries a "Last verified" date and a model table. If that date is stale rel
 - Write in a calm, direct tone. No shouting (avoid ALL CAPS emphasis), no "YOU MUST", no "CRITICAL", no "NEVER EVER".
 - State what Claude should do, not just what it shouldn't. Positive instructions are clearer than negative ones.
 - When a behavior matters, spell it out explicitly rather than hoping Claude will infer it.
-- **Do not add chain-of-thought scaffolding.** Current Claude models reason internally via adaptive thinking; depth is set with `output_config.effort` (`low`→`max`), not with `<thinking>`/`<answer>` tags or "think step by step". On Claude Fable 5.1, instructing the model to reproduce its reasoning can trigger a refusal. For analytical tasks, state the task, the criteria that should drive the judgment, and how to verify the result.
+- **Do not add chain-of-thought scaffolding.** Current Claude models reason internally via adaptive thinking; depth is set with `output_config.effort` (`low`→`max`), not with `<thinking>`/`<answer>` tags or "think step by step". On every current Claude model, instructing the model to write out its reasoning can trigger a refusal. For analytical tasks, state the task, the criteria that should drive the judgment, and how to verify the result.
 - If the task has a specific input/output pattern, include 3 to 5 few-shot examples inside `<examples>` — varied deliberately, since Claude matches their length, tone and structure.
 - If the task involves processing long documents or data, place the data reference at the top of the prompt and instructions below.
 - Don't write prompt-level JSON scaffolding for API destinations (assistant prefill, stop sequences, "output ONLY valid JSON"): prefill returns a 400 on current models and `output_config.format` handles the guarantee.
-- Don't instruct the model to be thorough, to plan, or to avoid laziness — that is trained default behavior, and prescribing it degrades output.
+- Don't add generic instructions to be thorough, to plan, or to avoid laziness. Specific instructions that define when the work is finished, when to ask, or what to report are different: they help agents.
+- Attach a scope and a reason to absolute rules. Current models apply "never" literally: write "ask before deleting files" if that is what you mean.
+- For agents, chatbots with fixed rules, search assistants and long written work, read "Model-specific behavior" in `references/prompt-patterns.md` and add only the lines that match the task and the target model. Don't add them all by default: most cost tokens or have side effects.
 
 **Destination-specific adjustments (Claude):**
 
@@ -293,8 +295,8 @@ Before outputting the prompt, silently verify:
 - [ ] **No chain-of-thought scaffolding** — no "think step by step", no `<thinking>` tags, no planning choreography. Depth belongs to the effort/thinking parameter.
 - [ ] **No sampling parameters** recommended for Claude frontier models or Gemini 3+ (`temperature`, `top_p`, `top_k` are rejected or must be removed there).
 - [ ] **Emphasis is earned** — no stacked `CRITICAL`/`MUST`/`NEVER`, no hedges ("try to", "if possible") attached to real requirements.
-- [ ] **No numeric output ceilings** used as a quality lever; length guidance is tied to audience and purpose.
-- [ ] **Claude-specific:** XML tags structure matches destination conventions. No prefill or prompt-level JSON scaffolding for API destinations.
+- [ ] **No numeric output ceilings** used as a quality lever; length guidance is tied to audience and purpose. A real hard limit (form field, SMS) is fine: state it as strict and ask Claude to aim below it.
+- [ ] **Claude-specific:** XML tags structure matches destination conventions. No prefill or prompt-level JSON scaffolding for API destinations. Model-specific lines are added only where the task calls for them.
 - [ ] **Gemini-specific:** PTCF framework is followed. Few-shot examples are included when format matters. Delimiter style is consistent (XML *or* Markdown, not both).
 - [ ] **GPT-specific:** CTCO framework is followed. Constraints are separated from task. Negative instructions are paired with positive alternatives. Agent prompts include persistence/scope/tools. Each instruction stated exactly once.
 

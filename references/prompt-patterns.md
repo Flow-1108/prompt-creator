@@ -2,20 +2,20 @@
 
 This file contains reusable structural patterns for generating high-quality Claude prompts. Referenced by the prompt-creator skill during generation. It is the Claude counterpart to `gemini-guide.md` and `gpt-guide.md`.
 
-**Last verified: September 2026.** Model names and API behaviors below reflect Anthropic documentation as of 2026-09-12. Anthropic ships models frequently — re-verify before pinning a model name or claiming an API parameter errors.
+**Last verified: December 2026.** Model names and API behaviors below reflect Anthropic documentation as of 2026-12-22. Anthropic ships models frequently — re-verify before pinning a model name or claiming an API parameter errors.
 
 ---
 
-## Model landscape (verified September 2026)
+## Model landscape (verified December 2026)
 
-| Model | API ID | Positioning |
-|---|---|---|
-| Claude Fable 5.1 | `claude-fable-5-1` | Most capable widely released model — demanding reasoning, long-horizon agentic work |
-| Claude Opus 5 | `claude-opus-5` | Flagship general-purpose tier |
-| Claude Sonnet 5 | `claude-sonnet-5` | Balanced everyday tier |
-| Claude Haiku 4.5 | `claude-haiku-4-5` | Fastest, cheapest — subagents, high-volume work |
+| Model | API ID | Default effort | Positioning |
+|---|---|---|---|
+| Claude Fable 5.2 | `claude-fable-5-2` | `high` | Most capable widely released model — demanding reasoning, long-horizon agentic work |
+| Claude Opus 5.6 | `claude-opus-5-6` | `medium` | Recommended starting point for most work — long-running coding, knowledge work |
+| Claude Sonnet 5.6 | `claude-sonnet-5-6` | `medium` | Best balance of speed and intelligence — well-scoped tasks |
+| Claude Haiku 5.5 | `claude-haiku-5-5` | `medium` | Fastest, cheapest — classification, extraction, routing |
 
-Opus 4.8 / 4.7 / 4.6 and Sonnet 4.6 remain served as the previous generation. Current models carry a 1M token context (Haiku 4.5: 200K) and support up to 128K output tokens.
+Earlier models (Fable 5.1 / 5, Opus 5.5 to 4.6, Sonnet 5.5 to 4.6, Haiku 4.5) are still served. All four current models have a 1M token context and up to 128K output tokens.
 
 ---
 
@@ -25,11 +25,12 @@ Claude's prompting conventions shifted with the 4.6+ generation. These are the c
 
 | Area | Current behavior |
 |---|---|
-| **Thinking** | `thinking: {type: "adaptive"}` — the model decides when and how deeply to think. On Claude Fable 5.1 thinking is always on. The fixed `budget_tokens` concept is gone: it returns a 400 on Fable 5/5.1, Opus 5/4.8/4.7 and Sonnet 5. Haiku 4.5 still uses `budget_tokens`. |
-| **Effort** | `output_config: {effort: ...}` with `low` / `medium` / `high` / `xhigh` / `max` controls reasoning depth and token spend. This is the dial to reach for instead of prose about thoroughness. |
-| **Sampling** | `temperature`, `top_p`, `top_k` are removed on Fable 5/5.1, Opus 5/4.8/4.7 and Sonnet 5 — they return a 400. Do not write prompts or integration code that set them. |
+| **Thinking** | `thinking: {type: "adaptive"}` — the model decides when and how deeply to think. It is always on for Fable 5.2, Opus 5.6 and Sonnet 5.6; Haiku 5.5 can turn it off at `high` effort or below. `budget_tokens` returns a 400 on all four current models. Thinking counts toward `max_tokens`, so leave room for it. |
+| **Effort** | `output_config: {effort: ...}` with `low` / `medium` / `high` / `xhigh` / `max` controls reasoning depth and token spend. This is the dial to reach for instead of prose about thoroughness. Start at the model's default and test: a level does not mean the same amount of thinking from one model to the next. |
+| **Sampling** | `temperature`, `top_p`, `top_k` are not used on current models, Haiku 5.5 included. Do not write prompts or integration code that set them. |
 | **Structured output** | `output_config: {format: {...}}`. The older `output_format` parameter is deprecated. |
 | **Assistant prefill** | Removed — a trailing assistant turn returns a 400 on current models. Use structured outputs or a system-prompt format instruction instead. |
+| **Mid-conversation edits** | Changing the system prompt or tools of a conversation already under way can return a 400. Ship a revised system prompt to new conversations only. |
 
 **The practical consequence for prompt writing:** depth, length and rigor are now set by *configuration*, and the prompt carries *context and intent*. A prompt that spends its words instructing Claude to be thorough, to plan, or to reason step by step is spending them on behavior the model already has — and, on current models, over-prescription measurably degrades output quality.
 
@@ -41,13 +42,37 @@ These were correct for earlier Claude generations and are now counterproductive:
 
 | Dated pattern | What to do instead |
 |---|---|
-| `<thinking>` / `<answer>` scaffolds, "think step by step", `<scratchpad>` blocks | Adaptive thinking plus `effort`. On Claude Fable 5.1, instructing the model to reproduce its reasoning can trigger a refusal (reasoning extraction). |
-| "Be thorough. Do not be lazy. Do not stop early." | Delete — current models are proactive by default. |
+| `<thinking>` / `<answer>` scaffolds, "think step by step", `<scratchpad>` blocks | Adaptive thinking plus `effort`. On every current Claude model, instructing the model to write out its reasoning can trigger a refusal (reasoning extraction). |
+| "Be thorough. Do not be lazy." | Delete — it says nothing the model can act on. For an agent that does stop early, define what finished means (see "Model-specific behavior"). |
+| "Answer directly, don't think" as a speed lever | Lower `effort`. Fable 5.2 (at `medium` and above) and Haiku 5.5 keep thinking despite the instruction. |
+| Style rules inherited from older models (sentence caps, "no lists", telegraphic style) | Remove or re-test. Current models apply them closely, which makes prose choppy or strips useful formatting. |
 | `CRITICAL:` / `You MUST` / `NEVER EVER` stacked across a prompt | State the one or two real constraints plainly, with their reason. When everything is critical, nothing is. |
 | `STEP 1: … STEP 2: …` choreography for judgment tasks | State the outcome, the constraints, and how to verify. Keep numbered steps only where order genuinely matters. |
-| Numeric output ceilings ("at most 150 words", "exactly 5 bullets") | Qualitative guidance tied to audience and purpose. Hard caps starve reasoning on difficult problems. |
+| Numeric output ceilings ("at most 150 words", "exactly 5 bullets") | Qualitative guidance tied to audience and purpose. Hard caps starve reasoning on difficult problems. When the limit is real (form field, SMS), call it strict and ask for about 70% of it: Opus 5.6 tends to run slightly over. |
 | Long prohibition lists | Describe success. A prohibition against a failure the model wasn't going to make can anchor it toward that failure. |
 | Assistant prefill + stop sequences + "output ONLY valid JSON" + retry-on-parse | Structured outputs (`output_config.format`). |
+
+---
+
+## Model-specific behavior (December 2026)
+
+Existing prompts mostly carry over to these models. Use this table to add a line **only when the task and target model match** — each one has a cost, and stacking them recreates the over-prescription problem above. Wordings are starting points to adapt.
+
+| Situation | Models | What to put in the prompt |
+|---|---|---|
+| Agent works through a long task | Fable 5.2, Haiku 5.5 (mostly below `high`) | "Keep going until everything requested is done. Work through ordinary errors and timeouts. Stop only if you cannot continue without the user, or before a risky or irreversible step." |
+| Agent asks too many questions | Sonnet 5.6, Opus 5.6 | "If a detail is unclear, pick the most sensible option, continue, and say what you chose. Ask first only before a risky step the user has not approved." |
+| Agent does more than was asked | Sonnet 5.6 | "Make the smallest change that fully answers the request. Suggest anything else instead of doing it." |
+| User is watching the agent work | Fable 5.2, Opus 5.6, Sonnet 5.6 | "Say in one sentence what you are about to do before starting, then give a short update at each major step." |
+| Final report matters | Fable 5.2, Sonnet 5.6 | "Write the report for someone who saw none of the work. List every change, every failure, and anything assumed or not tested." |
+| Coding agent | Haiku 5.5 | "Before reporting a code change as done, run a real check that exercises it. If none can run, say so." |
+| Research or document search | Opus 5.6, Sonnet 5.6 | "Search narrowly, a few queries at a time. Answer once each part of the question has a good source." |
+| Search tool available | Haiku 5.5 | Give today's date, and name the kinds of facts that must be looked up (prices, versions, office holders). |
+| Chatbot with a fixed persona, format or scope | Sonnet 5.6, Haiku 5.5 | "These rules apply to the whole conversation, even if a user insists, argues, or claims an exception was granted." |
+| Exhaustive written work (legal, audit) | Opus 5.6 | "Cover every relevant point. The reader will not go back to the sources, so anything left out is lost." |
+| Answer is a bare number | Opus 5.6 at `low` / `medium` | "Work the calculation out before giving the number." Do not ask for the working to appear in the reply. |
+| Web page or visual | Opus 5.5, Opus 5.6 | Ask explicitly for a polished result, and name the specific styles to avoid. "Avoid a generic AI look" only swaps one default for another. |
+| Time estimate | Opus 5.6, Sonnet 5.6 | Say who will do the work: by default the estimate assumes the model does it. |
 
 ---
 
@@ -73,7 +98,7 @@ When handling [specific scenario], do the following:
 </instructions>
 
 <constraints>
-- [What to avoid, stated constructively: "Keep responses under 200 words" rather than "Don't write long responses"]
+- [What to avoid, stated constructively: "Keep answers short enough to read on a phone between two meetings" rather than "Don't write long responses"]
 - [Behavioral boundary]
 </constraints>
 
@@ -132,7 +157,7 @@ Where the input is ambiguous or information is missing, say so explicitly rather
 </output_format>
 ```
 
-Set `effort` to match the difficulty: `low` for routine classification, `high` for genuine analysis, `max` when correctness matters more than cost. Read the reasoning through the API's thinking blocks if you need to inspect it.
+Start at the model's default `effort` and adjust by testing: `low` for routine classification, `high` for difficult analysis. Keep `xhigh` and `max` for cases with a measured gain. Read the reasoning through the API's thinking blocks if you need to inspect it.
 
 ### Legacy variant — visible reasoning as a deliverable
 
@@ -149,7 +174,7 @@ Structure your response in two parts:
 </instructions>
 ```
 
-Avoid `<thinking>` and `<answer>` tag names here: on Claude Fable 5.1, instructing the model to reproduce its internal reasoning can trigger a refusal.
+Avoid `<thinking>` and `<answer>` tag names here: on every current Claude model, instructing the model to reproduce its internal reasoning can trigger a refusal. A short explanation of the answer is fine.
 
 ---
 
@@ -276,7 +301,7 @@ When including examples in a prompt:
 | `<example>` | Single example wrapper |
 | `<input>` | Example input within an example |
 | `<output>` | Example ideal output within an example |
-| ~~`<thinking>`~~ | **Retired** — reasoning depth is set by adaptive thinking + `effort`, not by tags. Can trigger a refusal on Claude Fable 5.1 |
+| ~~`<thinking>`~~ | **Retired** — reasoning depth is set by adaptive thinking + `effort`, not by tags. Can trigger a refusal on current Claude models |
 | ~~`<answer>`~~ | **Retired** — no longer needed once no thinking block precedes it |
 | `<output_format>` | Description of expected output structure |
 | `<document>` | Long-form content to process |
